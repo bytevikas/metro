@@ -217,6 +217,36 @@ const calculateDistance = (lat1, lon1, lat2, lon2) => {
 
 const toRad = (deg) => deg * (Math.PI / 180);
 
+// Build segments from path
+const buildSegments = (path) => {
+  if (!path || path.length === 0) return [];
+  
+  const segments = [];
+  let currentSegment = null;
+  
+  path.forEach((node) => {
+    if (!currentSegment || node.line !== currentSegment.line) {
+      if (currentSegment) {
+        segments.push(currentSegment);
+      }
+      currentSegment = {
+        line: node.line || 'blue', // Default to blue if no line
+        lineColor: LINE_COLORS[node.line] || '#0066B3',
+        stations: [],
+        startStation: node.station,
+      };
+    }
+    currentSegment.stations.push(node.station);
+    currentSegment.endStation = node.station;
+  });
+  
+  if (currentSegment) {
+    segments.push(currentSegment);
+  }
+  
+  return segments;
+};
+
 // Get alternative routes
 export const getAlternativeRoutes = (startId, endId, maxRoutes = 3) => {
   const routes = [];
@@ -228,8 +258,20 @@ export const getAlternativeRoutes = (startId, endId, maxRoutes = 3) => {
   
   // Find route with minimum interchanges
   const minInterchangeRoute = findMinInterchangeRoute(startId, endId);
-  if (minInterchangeRoute && JSON.stringify(minInterchangeRoute.path) !== JSON.stringify(primaryRoute?.path)) {
-    routes.push({ ...minInterchangeRoute, type: 'minimum_interchange' });
+  if (minInterchangeRoute && minInterchangeRoute.path.length > 0) {
+    // Build segments for min interchange route
+    const segments = buildSegments(minInterchangeRoute.path);
+    const estimatedTime = calculateTravelTime(minInterchangeRoute.totalStations, minInterchangeRoute.interchanges);
+    
+    // Only add if different from primary route
+    if (!primaryRoute || minInterchangeRoute.interchanges !== primaryRoute.interchanges) {
+      routes.push({ 
+        ...minInterchangeRoute, 
+        segments,
+        estimatedTime,
+        type: 'minimum_interchange' 
+      });
+    }
   }
   
   return routes.slice(0, maxRoutes);

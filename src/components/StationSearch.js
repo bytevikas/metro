@@ -1,5 +1,5 @@
 // Station Search Component with Autocomplete
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import {
   View,
   TextInput,
@@ -12,6 +12,7 @@ import {
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { searchStations, getAllStationsArray } from '../data/stations';
 import { LINE_COLORS } from '../data/metroLines';
+import { addFavoriteStation, removeFavoriteStation, isFavoriteStation } from '../services/DatabaseService';
 
 const StationSearch = ({
   placeholder = 'Search station...',
@@ -23,6 +24,23 @@ const StationSearch = ({
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [modalVisible, setModalVisible] = useState(false);
+  const [favorites, setFavorites] = useState({});
+
+  const checkFavorite = async (stationId) => {
+    const isFav = await isFavoriteStation(stationId);
+    setFavorites(prev => ({ ...prev, [stationId]: isFav }));
+  };
+
+  const toggleFavorite = async (station, e) => {
+    e.stopPropagation();
+    if (favorites[station.id]) {
+      await removeFavoriteStation(station.id);
+      setFavorites(prev => ({ ...prev, [station.id]: false }));
+    } else {
+      await addFavoriteStation(station);
+      setFavorites(prev => ({ ...prev, [station.id]: true }));
+    }
+  };
 
   const handleSearch = useCallback((text) => {
     setQuery(text);
@@ -46,30 +64,44 @@ const StationSearch = ({
     setResults(getAllStationsArray().slice(0, 20));
   };
 
-  const renderStation = ({ item }) => (
-    <TouchableOpacity
-      style={styles.stationItem}
-      onPress={() => handleSelect(item)}
-    >
-      <View style={styles.stationInfo}>
-        <Text style={styles.stationName}>{item.name}</Text>
-        <Text style={styles.stationHindi}>{item.hindi}</Text>
-        <View style={styles.lineIndicators}>
-          {item.lines.map((line) => (
-            <View
-              key={line}
-              style={[styles.lineTag, { backgroundColor: LINE_COLORS[line] || '#666' }]}
-            >
-              <Text style={styles.lineTagText}>{line.toUpperCase()}</Text>
-            </View>
-          ))}
+  const renderStation = ({ item }) => {
+    // Check favorite status when rendering
+    if (favorites[item.id] === undefined) {
+      checkFavorite(item.id);
+    }
+    
+    return (
+      <TouchableOpacity
+        style={styles.stationItem}
+        onPress={() => handleSelect(item)}
+      >
+        <View style={styles.stationInfo}>
+          <Text style={styles.stationName}>{item.name}</Text>
+          <Text style={styles.stationHindi}>{item.hindi}</Text>
+          <View style={styles.lineIndicators}>
+            {item.lines.map((line) => (
+              <View
+                key={line}
+                style={[styles.lineTag, { backgroundColor: LINE_COLORS[line] || '#666' }]}
+              >
+                <Text style={styles.lineTagText}>{line?.toUpperCase() || ''}</Text>
+              </View>
+            ))}
+          </View>
         </View>
-      </View>
-      {item.lines.length > 1 && (
-        <Icon name="swap-horizontal" size={20} color="#666" />
-      )}
-    </TouchableOpacity>
-  );
+        <TouchableOpacity 
+          style={styles.favoriteButton} 
+          onPress={(e) => toggleFavorite(item, e)}
+        >
+          <Icon 
+            name={favorites[item.id] ? "star" : "star-outline"} 
+            size={22} 
+            color={favorites[item.id] ? "#FFC107" : "#999"} 
+          />
+        </TouchableOpacity>
+      </TouchableOpacity>
+    );
+  };
 
   return (
     <View style={[styles.container, style]}>
@@ -245,6 +277,10 @@ const styles = StyleSheet.create({
     color: '#999',
     marginTop: 40,
     fontSize: 14,
+  },
+  favoriteButton: {
+    padding: 8,
+    marginLeft: 8,
   },
 });
 

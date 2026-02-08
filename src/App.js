@@ -15,6 +15,7 @@ import LiveTrackingScreen from './screens/LiveTrackingScreen';
 import MusicPlayerScreen from './screens/MusicPlayerScreen';
 import MetroMapScreen from './screens/MetroMapScreen';
 import SettingsScreen from './screens/SettingsScreen';
+import LineDetailsScreen from './screens/LineDetailsScreen';
 
 // Ignore specific warnings
 LogBox.ignoreLogs([
@@ -147,6 +148,7 @@ const App = () => {
           }}
         />
         <Stack.Screen name="MetroMap" component={MetroMapScreen} />
+        <Stack.Screen name="LineDetails" component={LineDetailsScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

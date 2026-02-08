@@ -1,91 +1,100 @@
-// Push Notification Service using Firebase Cloud Messaging and Notifee
-import messaging from '@react-native-firebase/messaging';
-import notifee, { AndroidImportance, EventType } from '@notifee/react-native';
+// Push Notification Service using Expo Notifications (Expo compatible)
+import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
+
+// Configure notification behavior
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowAlert: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+  }),
+});
 
 // Request notification permissions
 export const requestNotificationPermission = async () => {
   try {
-    const authStatus = await messaging().requestPermission();
-    const enabled =
-      authStatus === messaging.AuthorizationStatus.AUTHORIZED ||
-      authStatus === messaging.AuthorizationStatus.PROVISIONAL;
-
-    if (enabled) {
-      console.log('Notification permission granted');
-      await getFCMToken();
+    const { status: existingStatus } = await Notifications.getPermissionsAsync();
+    let finalStatus = existingStatus;
+    
+    if (existingStatus !== 'granted') {
+      const { status } = await Notifications.requestPermissionsAsync();
+      finalStatus = status;
     }
     
-    return enabled;
+    if (finalStatus === 'granted') {
+      console.log('Notification permission granted');
+      await getExpoPushToken();
+    }
+    
+    return finalStatus === 'granted';
   } catch (error) {
     console.error('Permission request error:', error);
     return false;
   }
 };
 
-// Get FCM token for push notifications
-export const getFCMToken = async () => {
+// Get Expo Push Token
+export const getExpoPushToken = async () => {
   try {
-    let token = await AsyncStorage.getItem('fcmToken');
+    let token = await AsyncStorage.getItem('expoPushToken');
     
     if (!token) {
-      token = await messaging().getToken();
+      const tokenData = await Notifications.getExpoPushTokenAsync();
+      token = tokenData.data;
       if (token) {
-        await AsyncStorage.setItem('fcmToken', token);
+        await AsyncStorage.setItem('expoPushToken', token);
       }
     }
     
     return token;
   } catch (error) {
-    console.error('Error getting FCM token:', error);
+    console.error('Error getting push token:', error);
     return null;
   }
 };
 
-// Create notification channel for Android
+// Alias for compatibility
+export const getFCMToken = getExpoPushToken;
+
+// Create notification channel for Android (Expo handles this automatically)
 export const createNotificationChannel = async () => {
-  await notifee.createChannel({
-    id: 'metro_alerts',
-    name: 'Metro Alerts',
-    importance: AndroidImportance.HIGH,
-    vibration: true,
-    sound: 'default',
-  });
+  if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync('metro_alerts', {
+      name: 'Metro Alerts',
+      importance: Notifications.AndroidImportance.HIGH,
+      vibrationPattern: [0, 250, 250, 250],
+      sound: 'default',
+    });
 
-  await notifee.createChannel({
-    id: 'journey_updates',
-    name: 'Journey Updates',
-    importance: AndroidImportance.HIGH,
-    vibration: true,
-    sound: 'default',
-  });
+    await Notifications.setNotificationChannelAsync('journey_updates', {
+      name: 'Journey Updates',
+      importance: Notifications.AndroidImportance.HIGH,
+      vibrationPattern: [0, 250, 250, 250],
+      sound: 'default',
+    });
 
-  await notifee.createChannel({
-    id: 'station_alerts',
-    name: 'Station Approaching',
-    importance: AndroidImportance.HIGH,
-    vibration: true,
-    sound: 'default',
-  });
+    await Notifications.setNotificationChannelAsync('station_alerts', {
+      name: 'Station Approaching',
+      importance: Notifications.AndroidImportance.HIGH,
+      vibrationPattern: [0, 250, 250, 250],
+      sound: 'default',
+    });
+  }
 };
 
 // Display local notification
 export const showLocalNotification = async (title, body, channelId = 'metro_alerts', data = {}) => {
   try {
-    await notifee.displayNotification({
-      title,
-      body,
-      android: {
-        channelId,
-        smallIcon: 'ic_notification',
-        pressAction: {
-          id: 'default',
-        },
-        ...data,
-      },
-      ios: {
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title,
+        body,
         sound: 'default',
+        data,
       },
+      trigger: null, // Show immediately
     });
   } catch (error) {
     console.error('Error showing notification:', error);
@@ -146,15 +155,15 @@ export const showServiceAlertNotification = async (alertTitle, alertMessage, lin
   );
 };
 
-// Subscribe to metro line alerts
+// Subscribe to metro line alerts (stored locally for Expo)
 export const subscribeToLineAlerts = async (lineId) => {
   try {
-    await messaging().subscribeToTopic(`metro_line_${lineId}`);
     const subscriptions = JSON.parse(await AsyncStorage.getItem('lineSubscriptions') || '[]');
     if (!subscriptions.includes(lineId)) {
       subscriptions.push(lineId);
       await AsyncStorage.setItem('lineSubscriptions', JSON.stringify(subscriptions));
     }
+    console.log(`Subscribed to metro_line_${lineId}`);
     return true;
   } catch (error) {
     console.error('Error subscribing to line:', error);
@@ -165,13 +174,13 @@ export const subscribeToLineAlerts = async (lineId) => {
 // Unsubscribe from metro line alerts
 export const unsubscribeFromLineAlerts = async (lineId) => {
   try {
-    await messaging().unsubscribeFromTopic(`metro_line_${lineId}`);
     const subscriptions = JSON.parse(await AsyncStorage.getItem('lineSubscriptions') || '[]');
     const index = subscriptions.indexOf(lineId);
     if (index > -1) {
       subscriptions.splice(index, 1);
       await AsyncStorage.setItem('lineSubscriptions', JSON.stringify(subscriptions));
     }
+    console.log(`Unsubscribed from metro_line_${lineId}`);
     return true;
   } catch (error) {
     console.error('Error unsubscribing from line:', error);
@@ -189,68 +198,46 @@ export const getSubscribedLines = async () => {
   }
 };
 
-// Handle background messages
+// Handle background notifications (Expo)
 export const setupBackgroundMessageHandler = () => {
-  messaging().setBackgroundMessageHandler(async (remoteMessage) => {
-    console.log('Background message:', remoteMessage);
-    
-    if (remoteMessage.notification) {
-      await showLocalNotification(
-        remoteMessage.notification.title || 'Metro Alert',
-        remoteMessage.notification.body || '',
-        'metro_alerts'
-      );
-    }
+  Notifications.addNotificationResponseReceivedListener((response) => {
+    console.log('Background notification response:', response);
   });
 };
 
-// Handle foreground messages
+// Handle foreground notifications (Expo)
 export const setupForegroundMessageHandler = (callback) => {
-  return messaging().onMessage(async (remoteMessage) => {
-    console.log('Foreground message:', remoteMessage);
-    
-    if (remoteMessage.notification) {
-      await showLocalNotification(
-        remoteMessage.notification.title || 'Metro Alert',
-        remoteMessage.notification.body || '',
-        'metro_alerts'
-      );
-    }
-    
+  return Notifications.addNotificationReceivedListener((notification) => {
+    console.log('Foreground notification:', notification);
     if (callback) {
-      callback(remoteMessage);
+      callback(notification);
     }
   });
 };
 
-// Handle notification press events
+// Handle notification press events (Expo)
 export const setupNotificationPressHandler = (callback) => {
-  return notifee.onForegroundEvent(({ type, detail }) => {
-    if (type === EventType.PRESS) {
-      if (callback) {
-        callback(detail.notification);
-      }
+  return Notifications.addNotificationResponseReceivedListener((response) => {
+    if (callback) {
+      callback(response.notification);
     }
   });
 };
 
 // Schedule reminder notification
 export const scheduleJourneyReminder = async (journeyTime, fromStation, toStation) => {
-  const trigger = {
-    type: 'timestamp',
-    timestamp: journeyTime - 15 * 60 * 1000, // 15 minutes before
-  };
+  const triggerDate = new Date(journeyTime - 15 * 60 * 1000); // 15 minutes before
 
-  await notifee.createTriggerNotification(
-    {
+  await Notifications.scheduleNotificationAsync({
+    content: {
       title: '⏰ Journey Reminder',
       body: `Your journey from ${fromStation} to ${toStation} starts in 15 minutes!`,
-      android: {
-        channelId: 'journey_updates',
-      },
+      sound: 'default',
     },
-    trigger
-  );
+    trigger: {
+      date: triggerDate,
+    },
+  });
 };
 
 // Initialize notification service

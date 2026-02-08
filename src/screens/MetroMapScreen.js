@@ -128,7 +128,7 @@ const MetroMapScreen = ({ navigation }) => {
                 key={lineId}
                 style={[styles.stationLineTag, { backgroundColor: LINE_COLORS[lineId] }]}
               >
-                <Text style={styles.stationLineText}>{lineId.toUpperCase()}</Text>
+                <Text style={styles.stationLineText}>{lineId?.toUpperCase() || ''}</Text>
               </View>
             ))}
             {selectedStation.lines?.length > 1 && (

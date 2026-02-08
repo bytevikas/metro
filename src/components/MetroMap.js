@@ -1,13 +1,21 @@
 // Metro Map Component with Live Tracking
 // Using OpenStreetMap (FREE) instead of Google Maps
 import React, { useRef, useEffect, useState } from 'react';
-import { View, StyleSheet, Dimensions } from 'react-native';
-import MapView, { Marker, Polyline, Circle, UrlTile } from 'react-native-maps';
-// COMMENTED: Google Maps (Paid) - uncomment if you have API key
-// import { PROVIDER_GOOGLE } from 'react-native-maps';
+import { View, StyleSheet, Dimensions, Platform, Text } from 'react-native';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { LINE_COLORS } from '../data/metroLines';
 import { LINE_STATIONS } from '../data/stations';
+
+// Conditionally import react-native-maps (not supported on web)
+let MapView, Marker, Polyline, Circle, UrlTile;
+if (Platform.OS !== 'web') {
+  const Maps = require('react-native-maps');
+  MapView = Maps.default;
+  Marker = Maps.Marker;
+  Polyline = Maps.Polyline;
+  Circle = Maps.Circle;
+  UrlTile = Maps.UrlTile;
+}
 
 const { width, height } = Dimensions.get('window');
 const ASPECT_RATIO = width / height;
@@ -212,6 +220,19 @@ const MetroMap = ({
     );
   };
 
+  // Web fallback - react-native-maps doesn't support web
+  if (Platform.OS === 'web') {
+    return (
+      <View style={[styles.container, style, styles.webFallback]}>
+        <Icon name="map" size={64} color="#0066B3" />
+        <Text style={styles.webFallbackText}>Map View</Text>
+        <Text style={styles.webFallbackSubtext}>
+          Interactive map available on mobile app
+        </Text>
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.container, style]}>
       <MapView
@@ -320,6 +341,23 @@ const styles = StyleSheet.create({
   selectedMarker: {
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  webFallback: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#F5F5F5',
+  },
+  webFallbackText: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: '#333',
+    marginTop: 16,
+  },
+  webFallbackSubtext: {
+    fontSize: 14,
+    color: '#666',
+    marginTop: 8,
+    textAlign: 'center',
   },
 });
 

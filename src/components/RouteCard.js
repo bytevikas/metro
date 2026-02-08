@@ -4,6 +4,16 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { LINE_COLORS } from '../data/metroLines';
 
+// Format time as human readable (e.g., "1h 18m" instead of "78 min")
+const formatTime = (minutes) => {
+  if (!minutes || minutes <= 0) return '0 min';
+  const hours = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  if (hours > 0 && mins > 0) return `${hours}h ${mins}m`;
+  if (hours > 0) return `${hours}h`;
+  return `${mins} min`;
+};
+
 const RouteCard = ({ route, fare, onPress, showDetails = true }) => {
   if (!route) return null;
 
@@ -13,7 +23,7 @@ const RouteCard = ({ route, fare, onPress, showDetails = true }) => {
         <View style={styles.headerLeft}>
           <Icon name="train" size={24} color="#0066B3" />
           <View style={styles.headerInfo}>
-            <Text style={styles.duration}>{route.estimatedTime} min</Text>
+            <Text style={styles.duration}>{formatTime(route.estimatedTime)}</Text>
             <Text style={styles.stations}>
               {route.totalStations} stations • {route.interchanges} interchange(s)
             </Text>
@@ -36,7 +46,7 @@ const RouteCard = ({ route, fare, onPress, showDetails = true }) => {
                   style={[styles.lineDot, { backgroundColor: segment.lineColor }]}
                 />
                 <Text style={styles.segmentLine}>
-                  {segment.line.toUpperCase()} LINE
+                  {segment.line?.toUpperCase() || 'UNKNOWN'} LINE
                 </Text>
                 <Text style={styles.segmentStations}>
                   {segment.stations.length} stations
@@ -81,7 +91,7 @@ const RouteCard = ({ route, fare, onPress, showDetails = true }) => {
         <View style={styles.footerItem}>
           <Icon name="clock-outline" size={16} color="#666" />
           <Text style={styles.footerText}>
-            ~{route.estimatedTime} minutes
+            ~{formatTime(route.estimatedTime)}
           </Text>
         </View>
         <View style={styles.footerItem}>

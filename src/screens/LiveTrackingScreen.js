@@ -26,6 +26,16 @@ import { LINE_COLORS } from '../data/metroLines';
 
 const { height } = Dimensions.get('window');
 
+// Format time as human readable (e.g., "1h 18m" instead of "78")
+const formatTime = (minutes) => {
+  if (!minutes || minutes <= 0) return '0 min';
+  const hours = Math.floor(minutes / 60);
+  const mins = Math.round(minutes % 60);
+  if (hours > 0 && mins > 0) return `${hours}h ${mins}m`;
+  if (hours > 0) return `${hours}h`;
+  return `${mins} min`;
+};
+
 const LiveTrackingScreen = ({ route, navigation }) => {
   const { route: journeyRoute, fromStation, toStation } = route.params || {};
   const [userLocation, setUserLocation] = useState(null);
@@ -95,8 +105,8 @@ const LiveTrackingScreen = ({ route, navigation }) => {
         if (currentSegment && nextSegment && currentSegment.line !== nextSegment.line) {
           if (update.progress > 0.9) {
             showInterchangeNotification(
-              currentSegment.line.toUpperCase(),
-              nextSegment.line.toUpperCase(),
+              currentSegment.line?.toUpperCase() || '',
+              nextSegment.line?.toUpperCase() || '',
               update.currentStation.name
             );
           }
@@ -172,7 +182,7 @@ const LiveTrackingScreen = ({ route, navigation }) => {
       <View style={styles.infoPanel}>
         {currentLine && (
           <View style={[styles.lineIndicator, { backgroundColor: currentLine.lineColor }]}>
-            <Text style={styles.lineText}>{currentLine.line.toUpperCase()} LINE</Text>
+            <Text style={styles.lineText}>{currentLine.line?.toUpperCase() || 'UNKNOWN'} LINE</Text>
           </View>
         )}
 
@@ -206,16 +216,16 @@ const LiveTrackingScreen = ({ route, navigation }) => {
           <View style={styles.statItem}>
             <Icon name="clock-outline" size={20} color="#666" />
             <Text style={styles.statValue}>
-              {journeyRoute?.estimatedTime - Math.round((journeyProgress / 100) * journeyRoute?.estimatedTime) || '--'}
+              {formatTime(journeyRoute?.estimatedTime - Math.round((journeyProgress / 100) * journeyRoute?.estimatedTime)) || '--'}
             </Text>
-            <Text style={styles.statLabel}>min left</Text>
+            <Text style={styles.statLabel}>remaining</Text>
           </View>
           <View style={styles.statItem}>
             <Icon name="train" size={20} color="#666" />
             <Text style={styles.statValue}>
-              {journeyRoute?.totalStations - currentStationIndex || '--'}
+              {journeyRoute?.totalStations - currentStationIndex || 0}
             </Text>
-            <Text style={styles.statLabel}>stops</Text>
+            <Text style={styles.statLabel}>stops left</Text>
           </View>
           <View style={styles.statItem}>
             <Icon name="swap-horizontal" size={20} color="#666" />
