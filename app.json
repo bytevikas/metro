@@ -1,0 +1,52 @@
+{
+  "expo": {
+    "name": "Delhi Metro Tracker",
+    "slug": "delhi-metro-tracker",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0066B3"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.delhimetrotracker",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Delhi Metro Tracker needs your location to show nearby stations.",
+        "NSLocationAlwaysUsageDescription": "Delhi Metro Tracker needs your location to track your journey."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0066B3"
+      },
+      "package": "com.delhimetrotracker",
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "scheme": "delhimetro",
+    "plugins": [
+      "expo-router",
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Allow Delhi Metro Tracker to use your location."
+        }
+      ],
+      "expo-asset",
+      "expo-font"
+    ]
+  }
+}
